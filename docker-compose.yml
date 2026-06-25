@@ -1,0 +1,40 @@
+services:
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_DB: shopping
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  django:
+    image: simple_shop
+    container_name: simple_shop
+    build:
+      context: .
+    command: >
+      sh -c "
+        python manage.py makemigrations || echo 'No migrations to make';
+        until python manage.py migrate; do
+          echo 'Waiting for database...'
+          sleep 5
+        done
+        python manage.py loaddata /app/data.json || echo 'Data already loaded'
+        python manage.py runserver 0.0.0.0:8000
+      "
+
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+
+
+volumes:
+  postgres_data:
